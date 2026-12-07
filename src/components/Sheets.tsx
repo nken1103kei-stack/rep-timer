@@ -913,6 +913,9 @@ function Fold({ label, testId, initiallyOpen = false, children }: { label: strin
   );
 }
 
+/** Google remembers a failed read per address for a while, so a second address is tried when the first fails. */
+export const feedFormula = (url: string) => `=IFERROR(IMPORTDATA("${url}"),IMPORTDATA("${url}?r=2"))`;
+
 /** The link URL: a private CSV address, one row per day. Pasted into a sheet's link cell (=IMPORTDATA), it fills in. Not real time. */
 function SheetFeed() {
   const [url, setUrl] = useState<string | null | undefined>(undefined);
@@ -932,7 +935,7 @@ function SheetFeed() {
       setBusy(false);
     }
   };
-  const formula = url ? `=IMPORTDATA("${url}")` : "";
+  const formula = url ? feedFormula(url) : "";
   const copy = async (text: string, done: string) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -945,7 +948,7 @@ function SheetFeed() {
   return (
     <div className="space-y-2" data-testid="sheet-feed">
       <p className="text-xs font-semibold text-mute">
-        Googleの許可は要りません。連携URLをシートの「連携URL」欄に貼ると、日ごとのセット数・総挙上量・有酸素の分数・種目が入ります。Googleが自動で読み直すので、反映は1時間ほど遅れることがあります。
+        Googleの許可は要りません。連携URLをシートの「連携URL」欄に貼ると、日ごとのセット数・部位ごとのセット数・有酸素の分数・総挙上量が入ります。Googleが自動で読み直すので、反映は1時間ほど遅れることがあります。
       </p>
       {url === undefined ? (
         <div className="text-xs font-bold text-mute">確認中…</div>

@@ -1179,7 +1179,7 @@ test("easy spreadsheet link: a link URL to paste, one row per day, that can be r
   const shown = link.getByTestId("sheet-feed-url");
   await expect(shown).toHaveText(/^http.+\/api\/feed\/[\w-]+\.csv$/);
   const url = (await shown.textContent())!;
-  await expect(link.getByTestId("sheet-feed-formula")).toHaveAttribute("data-formula", `=IMPORTDATA("${url}")`);
+  await expect(link.getByTestId("sheet-feed-formula")).toHaveAttribute("data-formula", `=IFERROR(IMPORTDATA("${url}"),IMPORTDATA("${url}?r=2"))`);
   const csv = await page.request.get(url);
   expect(csv.headers()["content-type"]).toContain("text/csv");
   const lines = (await csv.text()).trim().split(/\r?\n/);
