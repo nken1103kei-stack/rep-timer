@@ -63,19 +63,20 @@ describe("cells and CSV", () => {
 });
 
 describe("the link URL's daily summary", () => {
-  it("one row per day in the PFC sheet's shape: sets and volume of strength, cardio minutes, exercises", () => {
+  it("one row per day, oldest first: total sets, sets per body part, cardio minutes, volume", () => {
     const run: LogEntry = { id: "r", exerciseId: "c", at: at + 60_000, weight: 0, reps: 20, workSec: 0, sets: 1, name: "ランニング", category: "cardio" };
-    const nextDay = { ...log("c", 50, "スクワット"), at: at + 86400_000 };
-    const csv = sheetDailyCsv([nextDay, log("a", 60), log("b", 70), run]);
+    const squat = { ...log("c", 50, "スクワット"), at: at + 86400_000, category: "legs" as const };
+    const row: LogEntry = { ...log("d", 40.25, "ロウ"), category: "back" };
+    const csv = sheetDailyCsv([log("a", 60), squat, log("b", 70), row, run]);
     expect(csv.trimEnd().split("\r\n")).toEqual([
-      "日付,セット数,総挙上量kg,有酸素分,種目",
-      "2026-11-18,6,3900,20,ベンチプレス・ランニング",
-      "2026-11-19,3,1500,0,スクワット",
+      "日付,セット数,胸,背中,肩,腕,脚,腹筋,その他,有酸素分,総挙上量kg",
+      "2026-11-18,9,6,3,0,0,0,0,0,20,5108",
+      "2026-11-19,3,0,0,0,0,3,0,0,0,1500",
     ]);
   });
 
   it("a cardio-only day has 0 sets", () => {
     const run: LogEntry = { id: "r", exerciseId: "c", at, weight: 0, reps: 30, workSec: 0, sets: 1, name: "バイク", category: "cardio" };
-    expect(sheetDailyCsv([run]).split("\r\n")[1]).toBe("2026-11-18,0,0,30,バイク");
+    expect(sheetDailyCsv([run]).split("\r\n")[1]).toBe("2026-11-18,0,0,0,0,0,0,0,0,30,0");
   });
 });

@@ -232,7 +232,7 @@ export function CalendarView({ onClose, onShared }: { onClose: () => void; onSha
               type="button"
               whileTap={{ scale: 0.88 }}
               disabled={dayLogs.length === 0}
-              onClick={() => share(dayShareText(selectedMs, dayLogs, unit))}
+              onClick={() => share(dayShareText(selectedMs, dayLogs, unit, exercises.map((e) => e.id)))}
               data-testid="share-day"
               className="flex h-10 items-center gap-1.5 rounded-full bg-accent px-4 text-sm font-bold text-white shadow-[0_8px_20px_-8px_rgb(255_79_0/0.7)] disabled:opacity-30"
             >

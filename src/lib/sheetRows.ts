@@ -80,24 +80,31 @@ export function sheetCsv(logs: LogEntry[]): string {
   return toCsv([SHEET_HEAD, ...rows.map((r) => [r.id, sheetTime(r.at), r.day, r.name, r.category, r.weightKg, r.reps, r.sets, r.volumeKg, r.cardioMin])]);
 }
 
-/** The header of the daily summary; PFC sheets look columns up by these names. */
-export const DAILY_HEAD = ["日付", "セット数", "総挙上量kg", "有酸素分", "種目"];
+/** Body parts in the daily summary, in the order a sheet shows them. */
+export const DAILY_PARTS = ["胸", "背中", "肩", "腕", "脚", "腹筋", "その他"];
+/**
+ * The header of the daily summary. PFC sheets look 日付 and セット数 up by name within the first five columns,
+ * so those two stay at the front.
+ */
+export const DAILY_HEAD = ["日付", "セット数", ...DAILY_PARTS, "有酸素分", "総挙上量kg"];
 
 /**
- * One row per training day for the link URL (=IMPORTDATA): strength sets and volume, cardio minutes, and the exercises.
- * A day with cardio only has 0 sets, so a sheet can tell strength days apart.
+ * One row per training day for the link URL (=IMPORTDATA), oldest first: total strength sets, sets per body part
+ * (for a heatmap), cardio minutes and total volume. A day with cardio only has 0 sets, so a sheet can tell strength days apart.
  */
 export function sheetDailyCsv(logs: LogEntry[]): string {
-  const days = new Map<string, { sets: number; volume: number; cardio: number; names: string[] }>();
-  for (const r of [...logs].sort((a, b) => a.at - b.at).map(toSheetRow)) {
-    const d = days.get(r.day) ?? { sets: 0, volume: 0, cardio: 0, names: [] };
+  const days = new Map<string, { sets: number; parts: number[]; volume: number; cardio: number }>();
+  for (const r of logs.map(toSheetRow)) {
+    const d = days.get(r.day) ?? { sets: 0, parts: DAILY_PARTS.map(() => 0), volume: 0, cardio: 0 };
     if (r.category === "有酸素") d.cardio += r.cardioMin;
     else {
       d.sets += r.sets;
       d.volume += r.volumeKg;
+      const i = DAILY_PARTS.indexOf(r.category);
+      d.parts[i === -1 ? DAILY_PARTS.length - 1 : i] += r.sets;
     }
-    if (r.name && !d.names.includes(r.name)) d.names.push(r.name);
     days.set(r.day, d);
   }
-  return toCsv([DAILY_HEAD, ...[...days].map(([day, d]) => [day, d.sets, round1(d.volume), round1(d.cardio), d.names.join("・")])]);
+  const rows = [...days].sort(([a], [b]) => (a < b ? -1 : 1)); // oldest first, the order they were recorded
+  return toCsv([DAILY_HEAD, ...rows.map(([day, d]) => [day, d.sets, ...d.parts, round1(d.cardio), Math.round(d.volume)])]);
 }

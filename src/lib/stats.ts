@@ -110,9 +110,39 @@ export const inMonth = (logs: ResolvedLog[], year: number, month: number) =>
     return d.getFullYear() === year && d.getMonth() === month;
   });
 
-export function dayShareText(dayMs: number, logs: ResolvedLog[], unit: Unit) {
+/**
+ * A day's records the way the menu list reads: one group per menu, in the list's order, each group oldest first.
+ * Menus no longer in the list follow, in the order they were first done.
+ */
+export function groupByMenu(logs: ResolvedLog[], order: string[] = []) {
+  const groups = new Map<string, ResolvedLog[]>();
+  for (const l of [...logs].sort((a, b) => a.at - b.at)) {
+    const k = l.exerciseId || l.id;
+    groups.set(k, [...(groups.get(k) ?? []), l]);
+  }
+  const rank = (k: string) => {
+    const i = order.indexOf(k);
+    return i === -1 ? order.length : i;
+  };
+  return [...groups].sort(([a], [b]) => rank(a) - rank(b)).map(([, g]) => g);
+}
+
+/** One menu's records of a day in the card's notation, e.g. "60kg × 10 × 5" when two records of 3 and 2 sets match. */
+export function formatMenuDay(group: ResolvedLog[], unit: Unit) {
+  const [head] = group;
+  if (head.category === "cardio") {
+    const same = group.every((l) => cardioWorkSec(l) === cardioWorkSec(head) && cardioRestSec(l) === cardioRestSec(head));
+    if (same) return formatSet({ ...head, sets: group.reduce((n, l) => n + Math.max(1, l.sets), 0) }, unit);
+    return group.map((l) => formatSet(l, unit)).join(" / ");
+  }
+  const detail = group.flatMap((l) => setsOf(l));
+  return formatSet({ ...head, detail, sets: detail.length }, unit);
+}
+
+export function dayShareText(dayMs: number, logs: ResolvedLog[], unit: Unit, order: string[] = []) {
   const s = summarize(logs);
-  const lines = [`${formatDate(dayMs)} のトレーニング`, ...logs.map((l) => `・${l.name}（${category(l.category).label}）${formatSet(l, unit)}`)];
+  const menus = groupByMenu(logs, order).map((g) => `・${g[0].name} ${category(g[0].category).label} ${formatMenuDay(g, unit)}`);
+  const lines = [`${formatDate(dayMs)} のトレーニング`, ...menus];
   const totals = [s.sets ? `${s.sets}セット` : "", s.volumeKg ? formatVolume(s.volumeKg, unit) : "", s.cardioSec ? `有酸素 ${formatMinSec(s.cardioSec)}` : ""];
   lines.push(`合計 ${totals.filter(Boolean).join(" / ")}`, "#REPS");
   return lines.join("\n");

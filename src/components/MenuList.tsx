@@ -51,7 +51,6 @@ export function MenuList({
   const reorder = useStore((s) => s.reorderExercises);
   const logs = useStore((s) => s.logs);
   const unit = useStore((s) => s.unit);
-  // Today's records, newest first like the calendar.
   const today = menuDayOf(Date.now());
   const previous = useMemo(() => (exercises.length === 0 ? lastSession(logs, today) : null), [exercises.length, logs, today]);
   const addExercises = useStore((s) => s.addExercises);
@@ -87,7 +86,7 @@ export function MenuList({
               haptic(10);
               // Always tappable: with nothing recorded yet it explains why instead of silently doing nothing.
               if (todayLogs.length === 0) return onShared("empty");
-              const text = dayShareText(Date.now(), todayLogs, unit);
+              const text = dayShareText(Date.now(), todayLogs, unit, exercises.map((e) => e.id));
               onShared(await shareText(text), text);
             }}
             className={`glass flex h-10 items-center gap-1.5 rounded-full px-3.5 text-sm font-bold text-ink transition-opacity ${todayLogs.length === 0 ? "opacity-60" : ""}`}

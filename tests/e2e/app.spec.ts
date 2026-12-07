@@ -396,8 +396,9 @@ test("share today's training and the monthly summary", async ({ page }) => {
   await expect(page.getByTestId("share-today")).toBeEnabled();
   await page.getByTestId("share-today").click();
   await expect(page.getByTestId("toast")).toContainText("今日の記録はまだありません");
-  await logToday(page, "ベンチプレス");
+  // Done in the opposite order of the list: the share still reads in list order.
   await logToday(page, "ランニング");
+  await logToday(page, "ベンチプレス");
 
   // Straight from the menu screen.
   await expect(page.getByTestId("today-count")).toHaveText("2");
@@ -408,8 +409,7 @@ test("share today's training and the monthly summary", async ({ page }) => {
   await expect.poll(() => page.evaluate(() => (window as unknown as { __shared: string[] }).__shared.length)).toBe(3);
   const shared = await page.evaluate(() => (window as unknown as { __shared: string[] }).__shared);
   expect(shared[0]).toContain("のトレーニング");
-  expect(shared[0]).toContain("・ベンチプレス（胸）60kg × 10 × 3");
-  expect(shared[0]).toContain("・ランニング（有酸素）30分");
+  expect(shared[0]).toContain("・ベンチプレス 胸 60kg × 10 × 3\n・ランニング 有酸素 30分");
   expect(shared[0]).toContain("合計 3セット / 1.8t / 有酸素 30分");
   expect(shared[1]).toBe(shared[0]);
   expect(shared[2]).toMatch(/\d{4}年\d{1,2}月のトレーニング/);
@@ -452,7 +452,7 @@ test("today's share still works where the share sheet and clipboard are blocked"
   const sheet = page.getByTestId("share-sheet");
   await expect(sheet).toBeVisible();
   await expect(sheet.getByTestId("share-text")).toHaveValue(/のトレーニング/);
-  await expect(sheet.getByTestId("share-text")).toHaveValue(/ベンチプレス（胸）60kg × 10 × 3/);
+  await expect(sheet.getByTestId("share-text")).toHaveValue(/ベンチプレス 胸 60kg × 10 × 3/);
   await sheet.getByTestId("share-copy").click();
   await expect(page.getByTestId("toast")).toContainText("長押し");
 });
@@ -1184,8 +1184,8 @@ test("easy spreadsheet link: a link URL to paste, one row per day, that can be r
   expect(csv.headers()["content-type"]).toContain("text/csv");
   const lines = (await csv.text()).trim().split(/\r?\n/);
   // The shape the PFC sheet reads: 日付 and セット数 are looked up by name.
-  expect(lines[0]).toBe("日付,セット数,総挙上量kg,有酸素分,種目");
-  expect(lines[1]).toMatch(/^\d{4}-\d{2}-\d{2},3,1800,0,スクワット$/);
+  expect(lines[0]).toBe("日付,セット数,胸,背中,肩,腕,脚,腹筋,その他,有酸素分,総挙上量kg");
+  expect(lines[1]).toMatch(/^\d{4}-\d{2}-\d{2},3,0,0,0,0,3,0,0,0,1800$/);
   const records = (await (await page.request.get(`${url}?view=records`)).text()).split(/\r?\n/);
   expect(records[0]).toBe("記録ID,日時,日付,種目,部位,重量(kg),回数,セット,総挙上(kg),有酸素(分)");
   // Renewing retires the old address; stopping retires them all.
